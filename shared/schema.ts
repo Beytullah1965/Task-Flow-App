@@ -1,15 +1,13 @@
-import { pgTable, text, serial, integer, boolean, timestamp, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, boolean, timestamp, varchar } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
-
-export * from "./models/auth";
 
 export const tasks = pgTable("tasks", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
   description: text("description"),
   isCompleted: boolean("is_completed").default(false).notNull(),
-  userId: varchar("user_id").notNull(), // Matches users.id from auth.ts
+  user_id: varchar("user_id").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

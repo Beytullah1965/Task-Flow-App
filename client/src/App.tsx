@@ -1,44 +1,30 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, Redirect } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { useAuth } from "@/hooks/use-auth";
-import { Loader2 } from "lucide-react";
-
-import LandingPage from "@/pages/LandingPage";
+import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/Dashboard";
 import Profile from "@/pages/Profile";
-import NotFound from "@/pages/not-found";
+import LandingPage from "@/pages/LandingPage";
+import { useAuth } from "@/hooks/use-auth";
+import { SidebarProvider } from "@/components/ui/sidebar";
+import Sidebar from "@/components/Sidebar";
 
-function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
+function Router() {
   const { user, isLoading } = useAuth();
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
+    return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
   }
 
-  if (!user) {
-    window.location.href = "/";
-    return null;
-  }
-
-  return <Component />;
-}
-
-function Router() {
   return (
     <Switch>
-      <Route path="/" component={LandingPage} />
-      <Route path="/dashboard">
-        <ProtectedRoute component={Dashboard} />
+      <Route path="/">
+        {user ? <Dashboard /> : <LandingPage />}
       </Route>
       <Route path="/profile">
-        <ProtectedRoute component={Profile} />
+        {user ? <Profile /> : <Redirect to="/" />}
       </Route>
       <Route component={NotFound} />
     </Switch>
@@ -46,11 +32,20 @@ function Router() {
 }
 
 function App() {
+  const { user } = useAuth();
+  
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
+        <SidebarProvider>
+          <div className="flex min-h-screen w-full">
+            {user && <Sidebar />}
+            <main className="flex-1 overflow-auto">
+              <Router />
+            </main>
+          </div>
+        </SidebarProvider>
         <Toaster />
-        <Router />
       </TooltipProvider>
     </QueryClientProvider>
   );
