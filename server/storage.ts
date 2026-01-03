@@ -17,7 +17,7 @@ export interface IStorage {
 
 export class DatabaseStorage implements IStorage {
   async getTasks(userId: string): Promise<Task[]> {
-    return await db.select().from(tasks).where(eq(tasks.userId, userId)).orderBy(desc(tasks.createdAt));
+    return await db.select().from(tasks).where(eq(tasks.user_id, userId)).orderBy(desc(tasks.createdAt));
   }
 
   async getTask(id: number): Promise<Task | undefined> {
@@ -26,7 +26,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createTask(userId: string, insertTask: InsertTask): Promise<Task> {
-    const [task] = await db.insert(tasks).values({...insertTask, userId}).returning();
+    const [task] = await db.insert(tasks).values({...insertTask, user_id: userId}).returning();
     return task;
   }
 

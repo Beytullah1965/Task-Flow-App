@@ -21,9 +21,9 @@ export async function registerRoutes(
     
     // Seed if empty
     if (tasks.length === 0) {
-      await storage.createTask(userId, { title: "Welcome to Task Manager", description: "This is your first task. You can edit or delete it.", isCompleted: false });
-      await storage.createTask(userId, { title: "Explore Features", description: "Try adding a new task or marking this one as complete.", isCompleted: false });
-      await storage.createTask(userId, { title: "Review Settings", description: "Check out your profile page.", isCompleted: true });
+      await storage.createTask(userId, { title: "Welcome to Task Manager", user_id: userId, description: "This is your first task. You can edit or delete it.", isCompleted: false });
+      await storage.createTask(userId, { title: "Explore Features", user_id: userId, description: "Try adding a new task or marking this one as complete.", isCompleted: false });
+      await storage.createTask(userId, { title: "Review Settings", user_id: userId, description: "Check out your profile page.", isCompleted: true });
       tasks = await storage.getTasks(userId);
     }
 

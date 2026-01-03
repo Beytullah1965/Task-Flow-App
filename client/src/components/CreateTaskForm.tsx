@@ -1,7 +1,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertTaskSchema, type InsertTask, type Task } from "@shared/schema";
-import { useCreateTask, useUpdateTask } from "@/hooks/use-tasks";
+import { useTasks } from "@/hooks/use-tasks";
 import {
   Form,
   FormControl,
@@ -21,11 +21,10 @@ interface CreateTaskFormProps {
 }
 
 export function CreateTaskForm({ onSuccess, initialData }: CreateTaskFormProps) {
-  const { mutate: createTask, isPending: isCreating } = useCreateTask();
-  const { mutate: updateTask, isPending: isUpdating } = useUpdateTask();
+  const { createTask, updateTask } = useTasks();
   
   const isEditing = !!initialData;
-  const isPending = isCreating || isUpdating;
+  const isPending = createTask.isPending || updateTask.isPending;
 
   const form = useForm<InsertTask>({
     resolver: zodResolver(insertTaskSchema),
@@ -33,18 +32,18 @@ export function CreateTaskForm({ onSuccess, initialData }: CreateTaskFormProps) 
       title: initialData?.title || "",
       description: initialData?.description || "",
       isCompleted: initialData?.isCompleted || false,
-      userId: initialData?.userId || "", // Managed by backend/schema but needed for types
+      user_id: initialData?.user_id || "",
     },
   });
 
   function onSubmit(data: InsertTask) {
     if (isEditing && initialData) {
-      updateTask(
-        { id: initialData.id, ...data },
+      updateTask.mutate(
+        { id: initialData.id, updates: data },
         { onSuccess }
       );
     } else {
-      createTask(data, {
+      createTask.mutate(data, {
         onSuccess: () => {
           form.reset();
           onSuccess?.();

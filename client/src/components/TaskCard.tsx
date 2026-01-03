@@ -17,7 +17,7 @@ interface TaskCardProps {
   task: Task;
 }
 
-export default function TaskCard({ task }: TaskCardProps) {
+export function TaskCard({ task }: TaskCardProps) {
   const { updateTask, deleteTask } = useTasks();
 
   const handleToggleComplete = () => {

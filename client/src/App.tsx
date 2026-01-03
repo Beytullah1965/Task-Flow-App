@@ -9,7 +9,7 @@ import Profile from "@/pages/Profile";
 import LandingPage from "@/pages/LandingPage";
 import { useAuth } from "@/hooks/use-auth";
 import { SidebarProvider } from "@/components/ui/sidebar";
-import Sidebar from "@/components/Sidebar";
+import { Sidebar } from "@/components/Sidebar";
 
 function Router() {
   const { user, isLoading } = useAuth();
