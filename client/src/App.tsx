@@ -10,12 +10,17 @@ import LandingPage from "@/pages/LandingPage";
 import { useAuth } from "@/hooks/use-auth";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { Sidebar } from "@/components/Sidebar";
+import { useTheme } from "@/hooks/use-theme"; // 🔥 EKLENDİ
 
 function Router() {
   const { user, isLoading } = useAuth();
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        Loading...
+      </div>
+    );
   }
 
   return (
@@ -44,10 +49,11 @@ export default function App() {
 
 function AppContent() {
   const { user } = useAuth();
-  
+  useTheme(); // 🔥 SADECE ÇAĞIRMAN YETERLİ
+
   return (
     <SidebarProvider>
-      <div className="flex min-h-screen w-full">
+      <div className="flex min-h-screen w-full bg-background text-foreground">
         {user && <Sidebar />}
         <main className="flex-1 overflow-auto">
           <Router />

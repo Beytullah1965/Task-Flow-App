@@ -2,221 +2,330 @@ import { useAuth } from "@/hooks/use-auth";
 import { useTasks } from "@/hooks/use-tasks";
 import { TaskCard } from "@/components/TaskCard";
 import { CreateTaskForm } from "@/components/CreateTaskForm";
-import { 
-  Plus, 
-  Search, 
-  Filter, 
-  LayoutGrid, 
-  List as ListIcon,
+import {
+  Plus,
   CheckCircle2,
   Clock,
   AlertCircle,
-  Loader2
+  Loader2,
+  PartyPopper,
+  ListTodo,
+  SearchX,
+  Flame,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogHeader, 
-  DialogTitle, 
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
   DialogTrigger,
-  DialogDescription
+  DialogDescription,
 } from "@/components/ui/dialog";
-import { 
-  Tabs, 
-  TabsContent, 
-  TabsList, 
-  TabsTrigger 
-} from "@/components/ui/tabs";
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Badge } from "@/components/ui/badge";
+import { motion } from "framer-motion";
+
+type Priority = "low" | "medium" | "high" | "all";
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const { tasks, isLoading } = useTasks();
+  const { tasks, isLoading, createTask } = useTasks();
+
   const [searchQuery, setSearchQuery] = useState("");
+  const [quickTaskTitle, setQuickTaskTitle] = useState("");
+  const [priorityFilter, setPriorityFilter] = useState<Priority>("all");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
-  const filteredTasks = tasks.filter(task => 
-    task.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    task.description?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const userName =
+    user?.user_metadata?.name ||
+    user?.email?.split("@")[0] ||
+    "there";
 
-  const completedTasks = filteredTasks.filter(task => task.isCompleted);
-  const pendingTasks = filteredTasks.filter(task => !task.isCompleted);
+  /* =======================
+     DATE NORMALIZATION
+  ======================= */
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  /* =======================
+     GLOBAL STATS
+  ======================= */
+  const totalTasks = tasks.length;
+
+  const todayTasks = tasks.filter((t) => {
+    if (!t.due_date) return false;
+    const due = new Date(t.due_date);
+    due.setHours(0, 0, 0, 0);
+    return due.getTime() === today.getTime();
+  }).length;
+
+  const overdueTaskCount = tasks.filter((t) => {
+    if (!t.due_date || !t.updated_at || !t.isCompleted === false) return false;
+    const due = new Date(t.due_date);
+    due.setHours(0, 0, 0, 0);
+    return due < today && !t.isCompleted;
+  }).length;
+
+  /* =======================
+     PRODUCTIVITY INSIGHT
+  ======================= */
+  const todayCompletedCount = tasks.filter((t) => {
+    if (!t.isCompleted || !t.completed_at) return false;
+    const completedAt = new Date(t.completed_at);
+    completedAt.setHours(0, 0, 0, 0);
+    return completedAt.getTime() === today.getTime();
+  }).length;
+
+
+  /* =======================
+     FILTERED TASKS
+  ======================= */
+  const filteredTasks = tasks
+    .filter(
+      (task) =>
+        task.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        task.description?.toLowerCase().includes(searchQuery.toLowerCase())
+    )
+    .filter((task) =>
+      priorityFilter === "all" ? true : task.priority === priorityFilter
+    );
+
+  const completedTasks = filteredTasks.filter((t) => t.isCompleted);
+  const pendingTasks = filteredTasks.filter((t) => !t.isCompleted);
+
+  const overdueTasks = filteredTasks.filter((t) => {
+    if (!t.due_date || t.isCompleted) return false;
+    const due = new Date(t.due_date);
+    due.setHours(0, 0, 0, 0);
+    return due < today;
+  });
+
+  /* =======================
+     QUICK ADD
+  ======================= */
+  const handleQuickAdd = async (
+    e: React.KeyboardEvent<HTMLInputElement>
+  ) => {
+    if (e.key !== "Enter") return;
+    if (!quickTaskTitle.trim()) return;
+
+    await createTask.mutateAsync({
+      title: quickTaskTitle,
+      description: "",
+      isCompleted: false,
+    });
+
+    setQuickTaskTitle("");
+  };
 
   if (isLoading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-muted/20">
-        <div className="text-center space-y-4">
-          <Loader2 className="h-10 w-10 animate-spin text-primary mx-auto" />
-          <p className="text-muted-foreground animate-pulse">Loading your tasks...</p>
-        </div>
+      <div className="flex h-screen items-center justify-center bg-background">
+        <Loader2 className="h-10 w-10 animate-spin text-primary" />
       </div>
     );
   }
 
+  /* =======================
+     SMART EMPTY LOGIC
+  ======================= */
+  const showEmpty = filteredTasks.length === 0;
+
+  let emptyConfig: {
+    icon: React.ReactNode;
+    title: string;
+    description: string;
+  } | null = null;
+
+  if (tasks.length === 0) {
+    emptyConfig = {
+      icon: <ListTodo className="h-10 w-10 text-muted-foreground" />,
+      title: "No tasks yet",
+      description: "Create your first task to get started.",
+    };
+  } else if (searchQuery) {
+    emptyConfig = {
+      icon: <SearchX className="h-10 w-10 text-muted-foreground" />,
+      title: "No results found",
+      description: "Try a different search keyword.",
+    };
+  } else if (priorityFilter !== "all") {
+    emptyConfig = {
+      icon: <AlertCircle className="h-10 w-10 text-muted-foreground" />,
+      title: `No ${priorityFilter} priority tasks`,
+      description: "Looks clean here. Nice.",
+    };
+  } else if (overdueTasks.length === 0 && pendingTasks.length > 0) {
+    emptyConfig = {
+      icon: <PartyPopper className="h-10 w-10 text-green-500" />,
+      title: "No overdue tasks 🎉",
+      description: "You're completely on track.",
+    };
+  } else if (pendingTasks.length === 0 && completedTasks.length > 0) {
+    emptyConfig = {
+      icon: <CheckCircle2 className="h-10 w-10 text-green-500" />,
+      title: "All tasks completed",
+      description: "Time to relax or add new goals.",
+    };
+  }
+
   return (
-    <div className="min-h-screen bg-muted/20 pb-12">
-      <header className="bg-white border-b border-border/50 sticky top-0 z-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <h1 className="text-2xl font-bold font-display tracking-tight">
-                Welcome back, {user?.email?.split('@')[0]}
-              </h1>
-              <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                <span className="flex items-center gap-1">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />
-                  {tasks.filter(t => t.isCompleted).length} Completed
+    <div className="min-h-screen bg-background pb-12">
+      {/* HEADER */}
+      <header className="bg-background border-b border-border sticky top-0 z-10">
+        <div className="max-w-7xl mx-auto px-4 py-4 flex justify-between">
+          <div>
+            <h1 className="text-2xl font-bold">
+              Welcome back, {userName}
+            </h1>
+
+            {/* PRODUCTIVITY INSIGHT */}
+            <div className="mt-2 flex items-center gap-2 text-sm">
+              <Flame className="h-4 w-4 text-orange-500" />
+              {todayCompletedCount > 0 ? (
+                <span>
+                  Today you completed{" "}
+                  <strong>{todayCompletedCount}</strong>{" "}
+                  task{todayCompletedCount > 1 && "s"} 💪
                 </span>
-                <span className="flex items-center gap-1">
-                  <Clock className="h-3.5 w-3.5 text-orange-500" />
-                  {tasks.filter(t => !t.isCompleted).length} Pending
+              ) : (
+                <span className="text-muted-foreground">
+                  No tasks completed today — let’s start 🚀
                 </span>
-              </div>
+              )}
             </div>
 
-            <div className="flex items-center gap-2">
-              <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-                <DialogTrigger asChild>
-                  <Button className="rounded-full px-6 font-bold shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 transition-all">
-                    <Plus className="mr-2 h-5 w-5" />
-                    New Task
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="sm:max-w-[500px]">
-                  <DialogHeader>
-                    <DialogTitle className="text-2xl font-display font-bold">Create New Task</DialogTitle>
-                    <DialogDescription>
-                      Add a new item to your list. Break big goals into small steps.
-                    </DialogDescription>
-                  </DialogHeader>
-                  <CreateTaskForm onSuccess={() => setIsCreateOpen(false)} />
-                </DialogContent>
-              </Dialog>
+            <div className="flex gap-4 text-sm text-muted-foreground mt-1">
+              <span className="flex items-center gap-1">
+                <CheckCircle2 className="h-4 w-4 text-green-500" />
+                {completedTasks.length} Completed
+              </span>
+              <span className="flex items-center gap-1">
+                <Clock className="h-4 w-4 text-orange-500" />
+                {pendingTasks.length} Pending
+              </span>
             </div>
           </div>
+
+          <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+            <DialogTrigger asChild>
+              <Button>
+                <Plus className="mr-2 h-4 w-4" />
+                New Task
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Create New Task</DialogTitle>
+                <DialogDescription>
+                  Add a new task to your list.
+                </DialogDescription>
+              </DialogHeader>
+              <CreateTaskForm onSuccess={() => setIsCreateOpen(false)} />
+            </DialogContent>
+          </Dialog>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        {/* Toolbar */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-2 rounded-2xl border border-border/50 shadow-sm">
-          <div className="relative w-full sm:max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input 
-              placeholder="Search tasks..." 
-              className="pl-10 bg-transparent border-none focus-visible:ring-0 text-base"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-          
-          <div className="flex items-center gap-2 w-full sm:w-auto border-t sm:border-t-0 pt-2 sm:pt-0">
-            <div className="flex items-center gap-1 bg-muted/50 p-1 rounded-xl">
-              <Button 
-                variant={viewMode === "grid" ? "default" : "ghost"} 
-                size="sm" 
-                onClick={() => setViewMode("grid")}
-                className={viewMode === "grid" ? "shadow-sm" : ""}
+      {/* MAIN */}
+      <main className="max-w-7xl mx-auto px-4 py-8 space-y-8">
+        {/* STATS */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <StatCard title="Today" value={todayTasks} color="text-blue-600" />
+          <StatCard title="Overdue" value={overdueTaskCount} color="text-red-600" />
+          <StatCard title="Total Tasks" value={totalTasks} color="text-green-600" />
+        </div>
+
+        {/* TOOLBAR */}
+        <div className="flex flex-col sm:flex-row gap-4 bg-background p-4 rounded-2xl border border-border">
+          <Input
+            placeholder="Search tasks..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+
+          <Input
+            placeholder="Quick add task..."
+            value={quickTaskTitle}
+            onChange={(e) => setQuickTaskTitle(e.target.value)}
+            onKeyDown={handleQuickAdd}
+            className="sm:max-w-xs"
+          />
+
+          <div className="flex gap-2">
+            {["all", "low", "medium", "high"].map((p) => (
+              <Button
+                key={p}
+                size="sm"
+                variant={priorityFilter === p ? "default" : "ghost"}
+                onClick={() => setPriorityFilter(p as Priority)}
               >
-                <LayoutGrid className="h-4 w-4" />
+                {p}
               </Button>
-              <Button 
-                variant={viewMode === "list" ? "default" : "ghost"} 
-                size="sm" 
-                onClick={() => setViewMode("list")}
-                className={viewMode === "list" ? "shadow-sm" : ""}
-              >
-                <ListIcon className="h-4 w-4" />
-              </Button>
-            </div>
-            <Button variant="ghost" size="sm" className="gap-2">
-              <Filter className="h-4 w-4" />
-              Filter
-            </Button>
+            ))}
           </div>
         </div>
 
-        <Tabs defaultValue="all" className="w-full space-y-6">
-          <TabsList className="bg-white/50 border border-border/50 p-1 rounded-2xl">
-            <TabsTrigger value="all" className="rounded-xl px-6 data-[state=active]:bg-white data-[state=active]:shadow-sm">
-              All Tasks
-              <Badge variant="secondary" className="ml-2 bg-muted">{filteredTasks.length}</Badge>
-            </TabsTrigger>
-            <TabsTrigger value="pending" className="rounded-xl px-6 data-[state=active]:bg-white data-[state=active]:shadow-sm">
-              Pending
-              <Badge variant="secondary" className="ml-2 bg-orange-100 text-orange-700">{pendingTasks.length}</Badge>
-            </TabsTrigger>
-            <TabsTrigger value="completed" className="rounded-xl px-6 data-[state=active]:bg-white data-[state=active]:shadow-sm">
-              Completed
-              <Badge variant="secondary" className="ml-2 bg-green-100 text-green-700">{completedTasks.length}</Badge>
-            </TabsTrigger>
-          </TabsList>
-
-          <AnimatePresence mode="popLayout">
-            <TabsContent value="all" className="mt-0">
-              {filteredTasks.length > 0 ? (
-                <div className={viewMode === "grid" ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" : "space-y-4"}>
-                  {filteredTasks.map((task) => (
-                    <TaskCard key={task.id} task={task} />
-                  ))}
-                </div>
-              ) : (
-                <EmptyState query={searchQuery} />
-              )}
-            </TabsContent>
-
-            <TabsContent value="pending" className="mt-0">
-              {pendingTasks.length > 0 ? (
-                <div className={viewMode === "grid" ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" : "space-y-4"}>
-                  {pendingTasks.map((task) => (
-                    <TaskCard key={task.id} task={task} />
-                  ))}
-                </div>
-              ) : (
-                <EmptyState filter="pending" />
-              )}
-            </TabsContent>
-
-            <TabsContent value="completed" className="mt-0">
-              {completedTasks.length > 0 ? (
-                <div className={viewMode === "grid" ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" : "space-y-4"}>
-                  {completedTasks.map((task) => (
-                    <TaskCard key={task.id} task={task} />
-                  ))}
-                </div>
-              ) : (
-                <EmptyState filter="completed" />
-              )}
-            </TabsContent>
-          </AnimatePresence>
-        </Tabs>
+        {/* TASK LIST / EMPTY */}
+        {showEmpty && emptyConfig ? (
+          <SmartEmptyState {...emptyConfig} />
+        ) : (
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredTasks.map((task) => (
+              <TaskCard key={task.id} task={task} />
+            ))}
+          </div>
+        )}
       </main>
     </div>
   );
 }
 
-function EmptyState({ query, filter }: { query?: string, filter?: string }) {
+/* =======================
+   STAT CARD
+======================= */
+function StatCard({
+  title,
+  value,
+  color,
+}: {
+  title: string;
+  value: number;
+  color: string;
+}) {
   return (
-    <motion.div 
-      initial={{ opacity: 0, scale: 0.95 }}
+    <div className="bg-background border border-border rounded-xl p-4 flex flex-col gap-1">
+      <span className="text-sm text-muted-foreground">{title}</span>
+      <span className={`text-2xl font-bold ${color}`}>{value}</span>
+    </div>
+  );
+}
+
+/* =======================
+   SMART EMPTY STATE
+======================= */
+function SmartEmptyState({
+  icon,
+  title,
+  description,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.96 }}
       animate={{ opacity: 1, scale: 1 }}
-      className="flex flex-col items-center justify-center py-20 px-4 text-center bg-white/50 rounded-[2rem] border-2 border-dashed border-border/50"
+      className="flex flex-col items-center justify-center py-24 bg-background rounded-2xl border-2 border-dashed border-border"
     >
-      <div className="h-16 w-16 bg-muted rounded-2xl flex items-center justify-center text-muted-foreground mb-4">
-        <AlertCircle className="h-8 w-8" />
-      </div>
-      <h3 className="text-xl font-bold font-display">
-        {query ? `No tasks matching "${query}"` : filter ? `No ${filter} tasks found` : "Your task list is empty"}
-      </h3>
-      <p className="text-muted-foreground mt-2 max-w-sm">
-        {query ? "Try a different search term or clear the filter." : "Start by creating your first task to stay organized."}
+      {icon}
+      <h3 className="text-xl font-bold mt-4">{title}</h3>
+      <p className="text-muted-foreground mt-2 text-center">
+        {description}
       </p>
     </motion.div>
   );
 }
+

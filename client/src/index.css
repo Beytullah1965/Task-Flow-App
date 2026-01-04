@@ -4,35 +4,39 @@
 @tailwind components;
 @tailwind utilities;
 
+/* =======================
+   LIGHT THEME (DEFAULT)
+======================= */
 :root {
-  /* Colorful, playful but premium palette */
+  /* Fonts */
   --font-sans: 'Plus Jakarta Sans', sans-serif;
   --font-display: 'Calistoga', serif;
 
+  /* Base colors */
   --background: 210 20% 98%;
   --foreground: 222 47% 11%;
 
-  /* Vibrant Blue Primary */
+  /* Primary */
   --primary: 221 83% 53%;
   --primary-foreground: 210 40% 98%;
 
-  /* Soft Secondary */
+  /* Secondary */
   --secondary: 210 40% 96%;
   --secondary-foreground: 222 47% 11%;
 
-  /* Muted tones */
+  /* Muted */
   --muted: 210 40% 96%;
   --muted-foreground: 215 16% 47%;
 
-  /* Purple Accent */
+  /* Accent */
   --accent: 262 83% 58%;
   --accent-foreground: 210 40% 98%;
 
-  /* Destructive Red */
+  /* Destructive */
   --destructive: 0 84% 60%;
   --destructive-foreground: 210 40% 98%;
 
-  /* Borders & Inputs */
+  /* UI */
   --border: 214 32% 91%;
   --input: 214 32% 91%;
   --ring: 221 83% 53%;
@@ -40,29 +44,67 @@
   --radius: 0.75rem;
 }
 
+/* =======================
+   DARK THEME
+======================= */
+.dark {
+  --background: 222 47% 11%;
+  --foreground: 210 40% 98%;
+
+  --primary: 221 83% 65%;
+  --primary-foreground: 222 47% 11%;
+
+  --secondary: 217 33% 18%;
+  --secondary-foreground: 210 40% 98%;
+
+  --muted: 217 33% 18%;
+  --muted-foreground: 215 20% 65%;
+
+  --accent: 262 83% 65%;
+  --accent-foreground: 222 47% 11%;
+
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 210 40% 98%;
+
+  --border: 217 33% 18%;
+  --input: 217 33% 18%;
+  --ring: 221 83% 65%;
+}
+
+/* =======================
+   BASE STYLES
+======================= */
 @layer base {
   body {
     @apply bg-background text-foreground antialiased selection:bg-primary/20 selection:text-primary;
     font-family: var(--font-sans);
   }
 
-  h1, h2, h3, h4, h5, h6 {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     font-family: var(--font-display);
     @apply tracking-tight;
   }
 }
 
+/* =======================
+   UTILITIES
+======================= */
 @layer utilities {
   .text-balance {
     text-wrap: balance;
   }
-  
+
   .glass-card {
-    @apply bg-white/70 backdrop-blur-lg border border-white/20 shadow-xl;
+    @apply bg-background/70 backdrop-blur-lg border border-border shadow-xl;
   }
-  
+
   .premium-shadow {
-    box-shadow: 
+    box-shadow:
       0 4px 6px -1px rgba(0, 0, 0, 0.05),
       0 10px 15px -3px rgba(0, 0, 0, 0.05),
       0 0 0 1px rgba(0, 0, 0, 0.02);

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertTaskSchema, type InsertTask, type Task } from "@shared/schema";
@@ -14,27 +15,53 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface CreateTaskFormProps {
   onSuccess?: () => void;
   initialData?: Task;
 }
 
+const priorities = [
+  { value: "low", label: "Low", color: "bg-green-500" },
+  { value: "medium", label: "Medium", color: "bg-yellow-500" },
+  { value: "high", label: "High", color: "bg-red-500" },
+] as const;
+
 export function CreateTaskForm({ onSuccess, initialData }: CreateTaskFormProps) {
   const { createTask, updateTask } = useTasks();
-  
-  const isEditing = !!initialData;
+  const isEditing = Boolean(initialData);
   const isPending = createTask.isPending || updateTask.isPending;
+
+  const today = new Date().toISOString().split("T")[0];
 
   const form = useForm<InsertTask>({
     resolver: zodResolver(insertTaskSchema),
     defaultValues: {
-      title: initialData?.title || "",
-      description: initialData?.description || "",
-      isCompleted: initialData?.isCompleted || false,
-      user_id: initialData?.user_id || "",
+      title: "",
+      description: "",
+      isCompleted: false,
+      priority: "medium",
+      due_date: null,
+      user_id: "",
     },
   });
+
+  // 👉 EDIT MODE PREFILL
+  useEffect(() => {
+    if (initialData) {
+      form.reset({
+        title: initialData.title,
+        description: initialData.description ?? "",
+        isCompleted: initialData.isCompleted,
+        priority: initialData.priority,
+        due_date: initialData.due_date
+          ? new Date(initialData.due_date).toISOString().split("T")[0]
+          : null,
+        user_id: initialData.user_id,
+      });
+    }
+  }, [initialData, form]);
 
   function onSubmit(data: InsertTask) {
     if (isEditing && initialData) {
@@ -60,45 +87,85 @@ export function CreateTaskForm({ onSuccess, initialData }: CreateTaskFormProps) 
           name="title"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="font-semibold text-foreground">Task Title</FormLabel>
+              <FormLabel>Task Title</FormLabel>
               <FormControl>
-                <Input 
-                  placeholder="What needs to be done?" 
-                  className="bg-muted/50 border-transparent focus:bg-background focus:border-primary transition-all duration-200"
-                  {...field} 
-                />
+                <Input placeholder="What needs to be done?" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
-        
+
         <FormField
           control={form.control}
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="font-semibold text-foreground">Description (Optional)</FormLabel>
+              <FormLabel>Description (optional)</FormLabel>
               <FormControl>
-                <Textarea 
-                  placeholder="Add some details..." 
-                  className="min-h-[100px] resize-none bg-muted/50 border-transparent focus:bg-background focus:border-primary transition-all duration-200"
-                  {...field} 
-                  value={field.value || ''}
-                />
+                <Textarea {...field} value={field.value || ""} />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
-        
-        <div className="flex justify-end gap-3 pt-2">
-          <Button type="submit" disabled={isPending} className="w-full sm:w-auto font-bold px-8">
-            {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {isEditing ? "Update Task" : "Create Task"}
-          </Button>
-        </div>
+
+        <FormField
+          control={form.control}
+          name="priority"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Priority</FormLabel>
+              <FormControl>
+                <div className="flex gap-2">
+                  {priorities.map((p) => (
+                    <button
+                      key={p.value}
+                      type="button"
+                      onClick={() => field.onChange(p.value)}
+                      className={cn(
+                        "px-4 py-2 rounded-full text-sm font-semibold border",
+                        field.value === p.value
+                          ? `${p.color} text-white border-transparent`
+                          : "bg-muted text-muted-foreground border-border"
+                      )}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+              </FormControl>
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="due_date"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Due Date</FormLabel>
+              <FormControl>
+                <Input
+                  type="date"
+                  min={today}
+                  value={field.value ?? ""}
+                  onChange={(e) =>
+                    field.onChange(e.target.value || null)
+                  }
+                />
+              </FormControl>
+            </FormItem>
+          )}
+        />
+
+        <Button type="submit" disabled={isPending} className="w-full">
+          {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {isEditing ? "Update Task" : "Create Task"}
+        </Button>
       </form>
     </Form>
   );
 }
+
+
