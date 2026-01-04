@@ -149,7 +149,8 @@ export default function LandingPage() {
       {/* MAIN */}
       <main className="flex-1">
         {/* HERO */}
-        <section className="w-full py-20 bg-muted/50">
+        <section className="w-full bg-muted/50 flex items-center justify-center min-h-[calc(100vh-56px)]">
+
           <div className="container px-4 md:px-6">
             <div className="flex flex-col items-center text-center space-y-6">
               <img
@@ -192,7 +193,7 @@ export default function LandingPage() {
         </section>
 
         {/* HOW IT WORKS */}
-        <section className="w-full py-16 bg-background">
+        <section className="w-full bg-background flex items-center justify-center min-h-[60vh]">
           <div className="container px-4 md:px-6">
             <div className="text-center space-y-3 mb-12">
               <h2 className="text-2xl font-bold md:text-3xl">
@@ -212,7 +213,10 @@ export default function LandingPage() {
         </section>
 
         {/* FEATURES */}
-        <section id="features" className="w-full py-24">
+        <section
+          id="features"
+          className="w-full flex items-center justify-center min-h-[60vh]"
+        >
           <div className="container px-4 md:px-6">
             <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3 place-items-center">
               <Feature icon={<ShieldCheck />} title="Secure Auth" />
@@ -223,7 +227,7 @@ export default function LandingPage() {
         </section>
 
         {/* FAQ */}
-        <section className="w-full py-16 bg-muted/30">
+        <section className="w-full bg-muted/30 flex items-center justify-center min-h-[70vh]">
           <div className="container px-4 md:px-6 max-w-4xl">
             <div className="text-center mb-12 space-y-2">
               <h2 className="text-3xl font-bold">
@@ -255,7 +259,7 @@ export default function LandingPage() {
         </section>
 
         {/* FINAL CTA */}
-        <section className="w-full py-20 bg-muted/50">
+        <section className="w-full bg-muted/50 flex items-center justify-center min-h-[50vh]">
           <div className="container px-4 md:px-6 text-center space-y-6">
             <h2 className="text-3xl font-bold">
               Ready to boost your productivity?
