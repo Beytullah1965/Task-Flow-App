@@ -31,24 +31,28 @@ function Router() {
   );
 }
 
-function App() {
-  const { user } = useAuth();
-  
+export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <SidebarProvider>
-          <div className="flex min-h-screen w-full">
-            {user && <Sidebar />}
-            <main className="flex-1 overflow-auto">
-              <Router />
-            </main>
-          </div>
-        </SidebarProvider>
+        <AppContent />
         <Toaster />
       </TooltipProvider>
     </QueryClientProvider>
   );
 }
 
-export default App;
+function AppContent() {
+  const { user } = useAuth();
+  
+  return (
+    <SidebarProvider>
+      <div className="flex min-h-screen w-full">
+        {user && <Sidebar />}
+        <main className="flex-1 overflow-auto">
+          <Router />
+        </main>
+      </div>
+    </SidebarProvider>
+  );
+}
